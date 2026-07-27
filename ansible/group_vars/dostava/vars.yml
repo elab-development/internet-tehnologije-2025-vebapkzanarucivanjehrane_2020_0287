@@ -1,0 +1,12 @@
+---
+# Nije tajna - sme na javni git
+deploy_dir: /opt/dostava
+db_name: dostava_hrane
+db_user: app_user
+app_port: 8000
+frontend_port: 3000
+
+# Tajne se referenciraju iz vault.yml (koji cemo enkriptovati)
+db_password: "{{ vault_db_password }}"
+db_root_password: "{{ vault_db_root_password }}"
+app_key: "{{ vault_app_key }}"

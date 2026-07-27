@@ -1,0 +1,7 @@
+---
+- name: Podizanje okruzenja
+  hosts: dostava
+  become: true
+  roles:
+    - docker
+    - app_deploy

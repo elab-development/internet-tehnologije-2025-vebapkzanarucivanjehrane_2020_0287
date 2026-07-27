@@ -1,0 +1,3 @@
+---
+# Odakle se kopira projekat (koren ~/ITEH, jedan nivo iznad ansible/)
+project_root: "{{ playbook_dir }}/.."
