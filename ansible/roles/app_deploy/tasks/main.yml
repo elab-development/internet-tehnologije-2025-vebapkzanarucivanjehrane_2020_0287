@@ -1,0 +1,83 @@
+---
+- name: Kreiraj deploy direktorijum
+  ansible.builtin.file:
+    path: "{{ deploy_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Kreiraj direktorijum za podatke baze
+  ansible.builtin.file:
+    path: "{{ deploy_dir }}/data/mysql"
+    state: directory
+    mode: "0775"
+
+- name: Kopiraj projekat u deploy direktorijum
+  ansible.builtin.command:
+    cmd: >
+      rsync -rl
+      --exclude=vendor --exclude=node_modules --exclude=data
+      --exclude=.git --exclude=ansible --exclude=.env
+      {{ project_root }}/ {{ deploy_dir }}/
+  changed_when: false
+
+- name: Generisi .env za docker compose (tajne baze)
+  ansible.builtin.template:
+    src: compose.env.j2
+    dest: "{{ deploy_dir }}/.env"
+    mode: "0600"
+
+- name: Generisi .env za Laravel
+  ansible.builtin.template:
+    src: laravel.env.j2
+    dest: "{{ deploy_dir }}/projekatapi/.env"
+    owner: "33"
+    group: "33"
+    mode: "0600"
+  become: true
+
+- name: Generisi .env za React frontend
+  ansible.builtin.template:
+    src: frontend.env.j2
+    dest: "{{ deploy_dir }}/projekatfront/.env"
+    mode: "0644"
+
+- name: Podigni okruzenje preko Docker Compose
+  community.docker.docker_compose_v2:
+    project_src: "{{ deploy_dir }}"
+    build: always
+    state: present
+    wait: true
+  changed_when: false
+
+- name: Instaliraj Laravel zavisnosti (composer)
+  ansible.builtin.command:
+    cmd: docker compose exec -T app composer install --no-interaction
+    chdir: "{{ deploy_dir }}"
+  changed_when: false
+
+- name: Postavi dozvole za Laravel storage i cache
+  ansible.builtin.shell:
+    cmd: >
+      docker compose exec -T app sh -c
+      "chown -R www-data:www-data storage bootstrap/cache &&
+       chmod -R 775 storage bootstrap/cache"
+    chdir: "{{ deploy_dir }}"
+  changed_when: false
+
+- name: Proveri da li baza vec ima tabele
+  ansible.builtin.command:
+    cmd: docker compose exec -T db mysql -uroot -p{{ db_root_password }} {{ db_name }} -N -e "SHOW TABLES;"
+    chdir: "{{ deploy_dir }}"
+  register: db_tables
+  changed_when: false
+
+- name: Uvezi SQL dump ako je baza prazna
+  ansible.builtin.shell:
+    cmd: docker compose exec -T db mysql -uroot -p{{ db_root_password }} {{ db_name }} < {{ deploy_dir }}/db/dostava_hrane.sql
+    chdir: "{{ deploy_dir }}"
+  when: db_tables.stdout | trim == ""
+
+- name: Prikazi pokrenute servise
+  ansible.builtin.debug:
+    msg: "Aplikacija je dostupna: Laravel na http://localhost:{{ app_port }}, frontend na http://localhost:{{ frontend_port }}"

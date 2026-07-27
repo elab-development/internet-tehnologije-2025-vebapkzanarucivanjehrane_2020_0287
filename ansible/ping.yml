@@ -1,0 +1,12 @@
+---
+- name: Provera konekcije ka ciljnim masinama
+  hosts: dostava
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Posalji ping ciljnoj masini
+      ansible.builtin.ping:
+
+    - name: Prikazi rezultat
+      ansible.builtin.debug:
+        msg: "Konekcija OK -> odgovor: pong"
