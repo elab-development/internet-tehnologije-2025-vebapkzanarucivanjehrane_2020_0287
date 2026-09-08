@@ -10,19 +10,23 @@ const RestaurantsMap = ({ restorani }) => {
   const [mapirani, setMapirani] = useState([]);
 
   useEffect(() => {
-  const ucitaj = async () => { 
-    const rezultat = await Promise.all( //paralelno izvrsavanje zahteva za geocoding svih restorana 
-      restorani.map(async (restoran) => { 
+const ucitaj = async () => {
+  const rezultat = await Promise.all(
+    restorani.map(async (restoran) => {
+      try {
         const koordinate = await getCoordinates(restoran.lokacija);
-        console.log("GEOCODE:", restoran.lokacija, koordinate);
         return koordinate
-          ? { ...restoran, lat: koordinate.lat, lon: koordinate.lon } //ako postoji restoran vratice njegove koordinate
+          ? { ...restoran, lat: koordinate.lat, lon: koordinate.lon }
           : null;
-      })
-    );
+      } catch (error) {
+        console.error("Greška za:", restoran.lokacija, error);
+        return null;
+      }
+    })
+  );
 
-    setMapirani(rezultat.filter(Boolean)); //mapirani samo restorani sa validnim koordinatama 
-  };
+  setMapirani(rezultat.filter(Boolean));
+};
 
   ucitaj();
 }, [restorani]);    //ako dodamo novi restoran u bazi, automatski ce se pojaviti na mapi
