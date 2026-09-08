@@ -92,6 +92,11 @@ Route::delete('/recenzije/{id}', [RecenzijaController::class, 'destroy']);
     });
 });
 
-
+Route::get('/geocode', function() {
+    $q = request()->query('q');
+    $ctx = stream_context_create(['http' => ['header' => 'User-Agent: NomNomGO/1.0']]);
+    $r = file_get_contents('https://nominatim.openstreetmap.org/search?q=' . urlencode($q) . '&format=json', false, $ctx);
+    return response($r, 200, ['Content-Type' => 'application/json']);
+});
 
 

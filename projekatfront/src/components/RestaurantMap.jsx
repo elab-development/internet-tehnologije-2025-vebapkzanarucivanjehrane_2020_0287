@@ -9,21 +9,20 @@ import "../styles/RestaurantMap.css";
 const RestaurantsMap = ({ restorani }) => {
   const [mapirani, setMapirani] = useState([]);
 
-  useEffect(() => {
-const ucitaj = async () => {
-  const rezultat = [];
-  for (const restoran of restorani) {
-    const koordinate = await getCoordinates(restoran.lokacija);
-    if (koordinate) {
-      rezultat.push({ ...restoran, lat: koordinate.lat, lon: koordinate.lon });
-    }
-    await new Promise(r => setTimeout(r, 1100));
-  }
-  setMapirani(rezultat);
-};
-
-  ucitaj();
-}, [restorani]);    //ako dodamo novi restoran u bazi, automatski ce se pojaviti na mapi
+useEffect(() => {
+    const ucitaj = async () => {
+      const rezultat = [];
+      for (const restoran of restorani) {
+        const koordinate = await getCoordinates(restoran.lokacija);
+        if (koordinate) {
+          rezultat.push({ ...restoran, lat: koordinate.lat, lon: koordinate.lon });
+        }
+        await new Promise(r => setTimeout(r, 1100));
+      }
+      setMapirani(rezultat);
+    };
+    ucitaj();
+  }, [restorani]);
 
    const svgIcon = L.divIcon({
         className: "svg-marker",
