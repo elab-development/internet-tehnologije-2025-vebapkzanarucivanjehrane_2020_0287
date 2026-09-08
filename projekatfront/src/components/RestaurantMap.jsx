@@ -11,21 +11,15 @@ const RestaurantsMap = ({ restorani }) => {
 
   useEffect(() => {
 const ucitaj = async () => {
-  const rezultat = await Promise.all(
-    restorani.map(async (restoran) => {
-      try {
-        const koordinate = await getCoordinates(restoran.lokacija);
-        return koordinate
-          ? { ...restoran, lat: koordinate.lat, lon: koordinate.lon }
-          : null;
-      } catch (error) {
-        console.error("Greška za:", restoran.lokacija, error);
-        return null;
-      }
-    })
-  );
-
-  setMapirani(rezultat.filter(Boolean));
+  const rezultat = [];
+  for (const restoran of restorani) {
+    const koordinate = await getCoordinates(restoran.lokacija);
+    if (koordinate) {
+      rezultat.push({ ...restoran, lat: koordinate.lat, lon: koordinate.lon });
+    }
+    await new Promise(r => setTimeout(r, 1100));
+  }
+  setMapirani(rezultat);
 };
 
   ucitaj();
